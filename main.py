@@ -7,6 +7,7 @@ from core.scan_profile import ScanProfile
 from core.session_manager import SessionManager
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from core.report import ReportGenerator
 
 
 def main():
