@@ -34,7 +34,7 @@ class XSSScanner:
                     if not response:
                         continue
 
-                    if payload in response.text:
+                    if self.analyzer.detect_reflection(payload, response.text):
                         findings.append({
                             "name": "Cross-Site Scripting (XSS)",
                             "owasp_category": "A03 – Injection",
@@ -58,5 +58,6 @@ class XSSScanner:
 
         if method == "POST":
             return self.http.send("POST", url, data={param: payload})
+
 
         return None
