@@ -4,6 +4,7 @@ from core.report import ReportGenerator
 from core.auth import AuthManager
 from core.plugin_loader import PluginLoader
 from core.scan_profile import ScanProfile
+from core.session_manager import SessionManager
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -42,13 +43,29 @@ def main():
     print(f"\nUsing profile: {profile_name.upper()}\n")
 
     # --------------------------------
+    # SESSION MANAGEMENT
+    # --------------------------------
+    resume_option = input("Resume previous session? (y/n): ").strip().lower()
+
+    if resume_option == "y":
+        session_file = input("Enter session file name: ").strip()
+        previous_session = SessionManager.resume(session_file)
+
+        if previous_session:
+            print("Session loaded successfully.")
+        else:
+            print("Session not found. Starting new session.")
+
+    session = SessionManager(target)
+
+    # --------------------------------
     # INITIALIZE ENGINE
     # --------------------------------
     engine = HTTPEngine(profile)
     auth = AuthManager(engine)
 
     # --------------------------------
-    # OPTIONAL AUTH
+    # OPTIONAL AUTHENTICATION
     # --------------------------------
     use_auth = input("Login required? (y/n): ").strip().lower()
 
@@ -56,8 +73,13 @@ def main():
         login_url = input("Login URL: ").strip()
         username = input("Username: ").strip()
         password = input("Password: ").strip()
-        username_field = input("Username field name (default: username): ").strip() or "username"
-        password_field = input("Password field name (default: password): ").strip() or "password"
+        username_field = input(
+            "Username field name (default: username): "
+        ).strip() or "username"
+
+        password_field = input(
+            "Password field name (default: password): "
+        ).strip() or "password"
 
         auth.login(
             login_url,
@@ -112,6 +134,7 @@ def main():
                 results = future.result()
                 if results:
                     findings.extend(results)
+                    session.add_findings(results)
             except Exception as e:
                 print(f"[Scanner Error] {e}")
 
@@ -120,6 +143,12 @@ def main():
     # --------------------------------
     report = ReportGenerator(target, findings)
     report.generate_console_report()
+
+    # --------------------------------
+    # COMPLETE SESSION
+    # --------------------------------
+    session.complete()
+    print("\nSession completed and saved.")
 
 
 if __name__ == "__main__":
